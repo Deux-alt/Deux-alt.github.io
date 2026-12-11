@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deux Agency | Automations for contractors</title>
+<meta name="description" content="Deux builds simple automations for MEP, restoration and erosion control contractors, starting with foreman texts, and fits them to the way your office already works.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #EDEFEA;
+    --paper-deep: #E3E6DF;
+    --ink: #1B2A41;
+    --ink-soft: #4B5769;
+    --rule: rgba(27, 42, 65, 0.18);
+    --grid: rgba(27, 42, 65, 0.05);
+    --ochre: #C9A24A;
+    --ochre-wash: rgba(214, 176, 86, 0.42);
+    --gutter: clamp(20px, 5vw, 64px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    margin: 0;
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--ink);
+    font-family: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    font-variation-settings: "wdth" 100;
+  }
+
+  a { color: inherit; }
+
+  a:focus-visible,
+  .button:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+
+  .skip {
+    position: absolute;
+    left: -9999px;
+  }
+  .skip:focus {
+    left: 16px;
+    top: 16px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 8px 12px;
+    z-index: 10;
+  }
+
+  /* The drawing sheet */
+  .sheet {
+    max-width: 1180px;
+    margin: clamp(10px, 2.5vw, 28px) auto;
+    border: 1.5px solid var(--ink);
+    padding: 6px;
+    background: rgba(237, 239, 234, 0.72);
+    position: relative;
+  }
+  .zones { display: none; }
+  @media (min-width: 1000px) {
+    .sheet { margin-top: 40px; margin-left: auto; margin-right: auto; }
+    .zones {
+      display: flex;
+      position: absolute;
+      color: var(--ink-soft);
+      font-size: 0.72rem;
+      font-weight: 600;
+      pointer-events: none;
+    }
+    .zones span { flex: 1; text-align: center; position: relative; }
+    .zones.top { left: 0; right: 0; top: -24px; }
+    .zones.top span + span::before {
+      content: ""; position: absolute; left: 0; top: 4px; height: 10px; width: 1px; background: var(--rule);
+    }
+    .zones.side { flex-direction: column; top: 0; bottom: 0; left: -22px; width: 14px; }
+    .zones.side span { display: flex; align-items: center; justify-content: center; }
+    .zones.side span + span::before {
+      content: ""; position: absolute; top: 0; left: 2px; width: 10px; height: 1px; background: var(--rule);
+    }
+  }
+  .frame {
+    border: 1px solid var(--rule);
+  }
+
+  /* Header */
+  .masthead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px var(--gutter);
+    border-bottom: 1px solid var(--rule);
+  }
+  .wordmark {
+    font-size: 1.35rem;
+    font-weight: 800;
+    font-variation-settings: "wdth" 125;
+    letter-spacing: 0.01em;
+    text-decoration: none;
+  }
+  .masthead nav a {
+    font-size: 0.95rem;
+    font-weight: 500;
+    text-underline-offset: 4px;
+  }
+
+  /* Hero */
+  .hero {
+    padding: clamp(56px, 10vw, 120px) var(--gutter) clamp(48px, 8vw, 96px);
+  }
+  .hero h1 {
+    margin: 0;
+    max-width: 14em;
+    font-size: clamp(2.9rem, 8.4vw, 6.9rem);
+    line-height: 0.96;
+    font-weight: 800;
+    font-variation-settings: "wdth" 66;
+    letter-spacing: -0.015em;
+  }
+  .hero-copy p {
+    max-width: 34em;
+    margin: 28px 0 36px;
+    font-size: clamp(1.08rem, 1.6vw, 1.25rem);
+    color: var(--ink-soft);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 22px;
+  }
+  .button {
+    display: inline-block;
+    padding: 14px 26px;
+    background: var(--ochre);
+    color: var(--ink);
+    border: 1.5px solid var(--ink);
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    box-shadow: 4px 4px 0 var(--ink);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+  .button:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 var(--ink); }
+  .button:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+  .address {
+    font-size: 0.98rem;
+    color: var(--ink-soft);
+  }
+
+  /* Hero layout with the marked-up request */
+  .hero {
+    display: grid;
+    gap: clamp(44px, 6vw, 72px);
+    align-items: center;
+  }
+  @media (min-width: 1000px) {
+    .hero { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+    .hero h1 { font-size: clamp(3.4rem, 5.5vw, 5.4rem); max-width: none; }
+  }
+
+  .detail { margin: 0; }
+  .sheetlet {
+    border: 1.5px solid var(--ink);
+    background: #F6F7F3;
+    padding: clamp(18px, 2.4vw, 28px);
+    box-shadow: 8px 8px 0 rgba(27, 42, 65, 0.12);
+  }
+  .msg-meta {
+    font-size: 0.82rem;
+    color: var(--ink-soft);
+    margin: 0 0 8px;
+  }
+  .bubble {
+    margin: 0;
+    background: var(--paper-deep);
+    border: 1px solid var(--rule);
+    border-radius: 16px 16px 16px 4px;
+    padding: 14px 16px;
+    font-size: clamp(1.02rem, 1.35vw, 1.18rem);
+    line-height: 1.75;
+  }
+  .nw { white-space: nowrap; }
+  .hl {
+    background: var(--ochre-wash);
+    padding: 1px 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .tag {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 20px;
+    margin: 0 2px 0 4px;
+    vertical-align: 2px;
+    background: var(--ochre);
+    color: var(--ink);
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1;
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+  .keynotes {
+    list-style: none;
+    margin: 20px 0 0;
+    padding: 16px 0 0;
+    border-top: 1px dashed var(--rule);
+    display: grid;
+    gap: 10px;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+  .keynotes li {
+    display: grid;
+    grid-template-columns: 30px 1fr;
+    align-items: start;
+  }
+  .keynotes .tag { margin: 0; vertical-align: 0; }
+  .retype {
+    margin: 16px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font-weight: 700;
+    font-size: 0.98rem;
+  }
+  .detail figcaption {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .detail figcaption .callout {
+    display: inline-grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    font-weight: 800;
+    font-size: 0.85rem;
+    flex: none;
+  }
+  .detail figcaption strong {
+    display: block;
+    font-size: 0.98rem;
+    line-height: 1.2;
+    border-bottom: 1.5px solid var(--ink);
+    padding-bottom: 3px;
+    font-variation-settings: "wdth" 85;
+  }
+  .detail figcaption small {
+    display: block;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    margin-top: 3px;
+  }
+
+  /* Example job sheet */
+  .jobsheet {
+    margin: 14px 0 0;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    font-size: 0.92rem;
+  }
+  .jobsheet div {
+    display: grid;
+    grid-template-columns: 6.2em 1fr;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .jobsheet div:last-child { border-bottom: 0; }
+  .jobsheet dt { color: var(--ink-soft); font-weight: 600; }
+  .jobsheet dd { margin: 0; }
+  .jobsheet .flag { background: var(--ochre-wash); }
+  .jobsheet .flag dd { font-weight: 700; }
+
+  /* Shared section shell */
+  .band {
+    padding: clamp(48px, 8vw, 96px) var(--gutter);
+    border-top: 1px solid var(--rule);
+  }
+  .band h2 {
+    margin: 0 0 14px;
+    font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+    line-height: 1.08;
+    font-weight: 700;
+    font-variation-settings: "wdth" 78;
+  }
+  .lede {
+    max-width: 36em;
+    margin: 0 0 clamp(36px, 5vw, 56px);
+    color: var(--ink-soft);
+  }
+
+  /* Navy blueprint bands */
+  .blueprint {
+    background-color: var(--ink);
+    background-image:
+      linear-gradient(rgba(237, 239, 234, 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(237, 239, 234, 0.07) 1px, transparent 1px);
+    background-size: 24px 24px;
+    color: var(--paper);
+    border-top-color: var(--ink);
+  }
+  .blueprint .lede,
+  .blueprint .address { color: rgba(237, 239, 234, 0.74); }
+  .blueprint .button { box-shadow: 4px 4px 0 var(--paper); border-color: var(--paper); }
+  .blueprint .button:hover { box-shadow: 2px 2px 0 var(--paper); }
+  .blueprint .button:focus-visible,
+  .blueprint a:focus-visible { outline-color: var(--paper); }
+
+  /* Purchasing chain */
+  .chain {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr auto 1fr auto 1fr auto 1fr auto;
+    align-items: start;
+  }
+  .stop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    min-width: 64px;
+  }
+  .stop .mark {
+    width: 22px;
+    height: 22px;
+    border: 2.5px solid var(--paper);
+    border-radius: 50%;
+    background: var(--ink);
+    position: relative;
+    z-index: 1;
+  }
+  .stop .name {
+    font-weight: 700;
+    font-size: clamp(1.05rem, 1.6vw, 1.35rem);
+    font-variation-settings: "wdth" 80;
+    white-space: nowrap;
+  }
+  .gap {
+    position: relative;
+    padding: 70px 14px 0;
+    text-align: center;
+    font-size: 0.92rem;
+    line-height: 1.4;
+    color: rgba(237, 239, 234, 0.78);
+  }
+  .gap::before,
+  .gap::after {
+    content: "";
+    position: absolute;
+    left: -2px;
+    right: -2px;
+    transform-origin: left center;
+  }
+  .gap::before {
+    top: 10px;
+    height: 2px;
+    background: var(--paper);
+    animation: draw-x 0.45s ease-out both;
+    animation-delay: calc(var(--i) * 0.28s);
+  }
+  .gap::after {
+    top: 2px;
+    height: 18px;
+    background: rgba(222, 186, 98, 0.82);
+    animation: mark 0.4s ease-out both;
+    animation-delay: calc(var(--i) * 0.28s + 1.6s);
+  }
+
+  @keyframes draw-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes draw-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  @keyframes mark { from { opacity: 0; transform: scaleX(0.2); } to { opacity: 1; transform: scaleX(1); } }
+  @keyframes mark-y { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: scaleY(1); } }
+
+
+  /* How we work */
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .steps li {
+    padding: 28px 28px 32px 0;
+  }
+  .steps li + li {
+    padding-left: 28px;
+    border-left: 1px solid var(--rule);
+  }
+  .steps .num {
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1.5px solid var(--ink);
+    border-radius: 50%;
+    background: var(--ochre);
+    font-weight: 800;
+    font-size: 1.15rem;
+    margin-bottom: 18px;
+  }
+  .steps h3 {
+    margin: 0 0 8px;
+    font-size: 1.22rem;
+    line-height: 1.2;
+    font-variation-settings: "wdth" 85;
+  }
+  .steps p {
+    margin: 0;
+    color: var(--ink-soft);
+    max-width: 30em;
+  }
+
+  .principle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px clamp(28px, 5vw, 64px);
+    margin-top: clamp(32px, 4vw, 48px);
+  }
+  .principle p { margin: 0; max-width: 34em; }
+  .principle strong { font-weight: 700; }
+  .also { color: var(--ink-soft); }
+
+  /* About */
+  .about-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 20px clamp(28px, 5vw, 64px);
+    align-items: start;
+  }
+  .about-grid h2 { margin: 0; }
+  .about-grid p { margin: 0 0 14px; max-width: 36em; }
+  .about-grid .led {
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-weight: 700;
+    font-variation-settings: "wdth" 85;
+    margin-bottom: 18px;
+  }
+  .expect-title {
+    margin: 32px 0 6px;
+    font-size: 1.05rem;
+    font-variation-settings: "wdth" 85;
+  }
+  .expect {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .expect li {
+    position: relative;
+    padding: 14px 0 14px 30px;
+    border-bottom: 1px solid var(--rule);
+    color: var(--ink-soft);
+  }
+  .expect li strong { color: var(--ink); }
+  .expect li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 21px;
+    width: 14px;
+    height: 10px;
+    background: var(--ochre);
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+
+  /* Contact */
+  .contact h2 { font-size: clamp(1.9rem, 4vw, 3.1rem); }
+  .contact h2 {
+    max-width: 16em;
+  }
+
+  /* Title block footer */
+  .titleblock {
+    display: grid;
+    grid-template-columns: 1.4fr 1.6fr 1.6fr 0.8fr;
+    border-top: 1.5px solid var(--ink);
+  }
+  .titleblock div {
+    padding: 12px 16px 14px;
+    border-right: 1px solid var(--rule);
+    min-width: 0;
+  }
+  .titleblock div:last-child { border-right: 0; }
+  .titleblock dt {
+    font-size: 0.74rem;
+    color: var(--ink-soft);
+    margin-bottom: 2px;
+  }
+  .titleblock dd {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .titleblock .project dd {
+    font-weight: 800;
+    font-variation-settings: "wdth" 125;
+  }
+
+  /* Tablet and phone */
+  @media (max-width: 860px) {
+    .chain {
+      grid-template-columns: 1fr;
+    }
+    .stop {
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+    }
+    .gap {
+      padding: 14px 0 18px 38px;
+      text-align: left;
+      min-height: 56px;
+    }
+    .gap::before,
+    .gap::after {
+      left: auto;
+      right: auto;
+      transform-origin: center top;
+    }
+    .gap::before {
+      top: -2px;
+      bottom: -2px;
+      left: 10px;
+      width: 2px;
+      height: auto;
+      animation-name: draw-y;
+    }
+    .gap::after {
+      top: -2px;
+      bottom: -2px;
+      left: 2px;
+      width: 18px;
+      height: auto;
+      animation-name: mark-y;
+    }
+
+    .steps { grid-template-columns: 1fr; }
+    .steps li,
+    .steps li + li {
+      padding: 24px 0 26px;
+      border-left: 0;
+    }
+    .steps li + li { border-top: 1px solid var(--rule); }
+
+    .principle,
+    .about-grid { grid-template-columns: 1fr; }
+
+    .titleblock { grid-template-columns: 1fr 1fr; }
+    .titleblock div:nth-child(2) { border-right: 0; }
+    .titleblock div:nth-child(-n+2) { border-bottom: 1px solid var(--rule); }
+  }
+
+  @media (max-width: 420px) {
+    .sheet { padding: 4px; }
+    .titleblock { grid-template-columns: 1fr; }
+    .titleblock div { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .titleblock div:last-child { border-bottom: 0; }
+  }
+
+  /* Large screens */
+  @media (min-width: 1440px) {
+    body { font-size: 1.15rem; }
+    .sheet { max-width: 1360px; }
+    .hero h1 { font-size: 6.2rem; }
+    .hero-copy p { font-size: 1.35rem; }
+    .band h2 { font-size: 2.9rem; }
+    .stop .name { font-size: 1.45rem; }
+    .gap { font-size: 1rem; }
+    .steps h3 { font-size: 1.35rem; }
+    .titleblock dd { font-size: 1.02rem; }
+  }
+  @media (min-width: 1800px) {
+    .sheet { max-width: 1520px; }
+    .hero h1 { font-size: 6.8rem; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gap::before,
+    .gap::after { animation: none; }
+    .button { transition: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="sheet">
+  <div class="zones top" aria-hidden="true"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div>
+  <div class="zones side" aria-hidden="true"><span>A</span><span>B</span><span>C</span><span>D</span></div>
+  <div class="frame">
+
+    <header class="masthead">
+      <a class="wordmark" href="#top" id="top">Deux</a>
+      <nav aria-label="Main">
+        <a href="#contact">Contact</a>
+      </nav>
+    </header>
+
+    <main id="main">
+
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+        <h1 id="hero-title">Automations built around how your office already works.</h1>
+        <p>Deux builds simple automations for MEP, restoration and erosion control contractors. We start with the foreman's text: it's turned into clean details for the office, with anything missing flagged, and sent where you already keep things, such as a spreadsheet or an inbox. First, we learn how your team works today.</p>
+        <div class="actions">
+          <a class="button" href="mailto:demin@deuxagency.org?subject=Material%20requests%20at%20our%20company">Contact us</a>
+          <span class="address">demin@deuxagency.org</span>
+        </div>
+        </div>
+
+        <figure class="detail" aria-labelledby="detail-title">
+          <div class="sheetlet">
+            <p class="msg-meta">Text from site foreman, 6:42 am</p>
+            <p class="bubble">need 40 native willow stakes and 3 rolls erosion blanket at cedar creek north bank <span class="nw"><span class="hl">tmrw morning</span><span class="tag" aria-label="note 1">1</span></span>. also <span class="nw"><span class="hl">more stakes</span><span class="tag" aria-label="note 2">2</span></span> for the hammer guys</p>
+            <ol class="keynotes">
+              <li><span class="tag" aria-hidden="true">1</span>Which date, and what time exactly?</li>
+              <li><span class="tag" aria-hidden="true">2</span>How many more, and where do they go?</li>
+            </ol>
+            <p class="retype">Deux turns it into clean details for the office, and flags what's missing.</p>
+            <dl class="jobsheet">
+              <div><dt>Site</dt><dd>Cedar Creek, north bank</dd></div>
+              <div><dt>Needed by</dt><dd>Sat 28/11, morning</dd></div>
+              <div><dt>Materials</dt><dd>40 native willow stakes, 3 rolls erosion blanket</dd></div>
+              <div class="flag"><dt>Flags</dt><dd>No exact time. "More stakes": quantity missing.</dd></div>
+              <div><dt>Sent to</dt><dd>Your spreadsheet or inbox</dd></div>
+            </dl>
+          </div>
+          <figcaption>
+            <span class="callout" aria-hidden="true">1</span>
+            <span><strong id="detail-title">A foreman text, and what the office gets</strong><small>Example for illustration, made-up data</small></span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="band blueprint" aria-labelledby="chain-title">
+        <h2 id="chain-title">Where material requests lose time</h2>
+        <p class="lede">Every crew works a little differently, but time often disappears in the same places: the handoffs between one step and the next.</p>
+
+        <ol class="chain">
+          <li class="stop"><span class="mark" aria-hidden="true"></span><span class="name">Text</span></li>
+          <li class="gap" style="--i:0">Requests can arrive half-finished: no quantity, site or time</li>
+          <li class="stop"><span class="mark" aria-hidden="true"></span><span class="name">Sort</span></li>
+          <li class="gap" style="--i:1">Someone rings the foreman back to fill the gaps</li>
+          <li class="stop"><span class="mark" aria-hidden="true"></span><span class="name">Order</span></li>
+          <li class="gap" style="--i:2">Details get retyped for the supplier</li>
+          <li class="stop"><span class="mark" aria-hidden="true"></span><span class="name">Confirm</span></li>
+          <li class="gap" style="--i:3">Gaps get guessed, and the wrong thing turns up</li>
+          <li class="stop"><span class="mark" aria-hidden="true"></span><span class="name">Deliver</span></li>
+          <li class="gap" style="--i:4">Crews can end up waiting on site</li>
+          <li class="stop"><span class="mark" aria-hidden="true"></span><span class="name">On site</span></li>
+        </ol>
+
+      </section>
+
+      <section class="band" aria-labelledby="work-title">
+        <h2 id="work-title">How we work</h2>
+        <p class="lede">We don't arrive with a finished product to sell you. We find out how requests reach your office, then build the part that saves the most time.</p>
+
+        <ol class="steps">
+          <li>
+            <span class="num" aria-hidden="true">1</span>
+            <h3>We learn how requests reach you</h3>
+            <p>A short conversation about how foremen send requests, who sorts them and where details go missing.</p>
+          </li>
+          <li>
+            <span class="num" aria-hidden="true">2</span>
+            <h3>We test on example texts</h3>
+            <p>Send a few foreman texts with names and sites removed, or we use made-up ones, and we show you what it produces.</p>
+          </li>
+          <li>
+            <span class="num" aria-hidden="true">3</span>
+            <h3>We build it around your setup</h3>
+            <p>If your office runs on a spreadsheet, we deliver to the spreadsheet. If it doesn't remove real back-and-forth or real mistakes, we don't build it.</p>
+          </li>
+        </ol>
+
+        <div class="principle">
+          <p><strong>Your team keeps every decision.</strong> Nothing gets ordered or approved without a person signing off.</p>
+          <p class="also">We also take on wider AI implementation and consulting work for contractors and service businesses.</p>
+        </div>
+      </section>
+
+      <section class="band" aria-labelledby="about-title">
+        <div class="about-grid">
+          <h2 id="about-title">About Deux</h2>
+          <div>
+            <p class="led">Deux is led by Demin Evans.</p>
+            <p>We're a small, focused agency working with MEP, restoration and erosion control contractors on one problem: the admin that builds up around material requests from the field.</p>
+            <p>From the first call to the finished build, you're talking to the people doing the work.</p>
+            <p>We work research-first. We'd rather understand how one crew actually works than sell a tool that doesn't fit the way your team works.</p>
+            <h3 class="expect-title">What you can expect</h3>
+            <ul class="expect">
+              <li><strong>Straight answers.</strong> If automation won't help your process, we'll tell you.</li>
+              <li><strong>Your setup first.</strong> We start from how your foremen and office already communicate, and the spreadsheets or software you already use.</li>
+              <li><strong>Small before big.</strong> We prove it on a handful of real requests before it touches your whole process.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="band blueprint contact" id="contact" aria-labelledby="contact-title">
+        <h2 id="contact-title">If sorting out material requests takes more of your week than it should, we'd like to hear how it works for you.</h2>
+        <p class="lede">A short chat is enough to start.</p>
+        <div class="actions">
+          <a class="button" href="mailto:demin@deuxagency.org?subject=Material%20requests%20at%20our%20company">Contact us</a>
+          <span class="address">demin@deuxagency.org</span>
+        </div>
+      </section>
+
+    </main>
+
+    <footer>
+      <dl class="titleblock">
+        <div class="project"><dt>&copy; 2026</dt><dd>Deux Agency</dd></div>
+        <div><dt>Scope</dt><dd>Automations for contractors</dd></div>
+        <div><dt>Contact</dt><dd><a href="mailto:demin@deuxagency.org">demin@deuxagency.org</a></dd></div>
+        <div><dt>Sheet</dt><dd>1 of 1</dd></div>
+      </dl>
+    </footer>
+
+  </div>
+</div>
+</body>
+</html>
